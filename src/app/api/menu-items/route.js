@@ -1,40 +1,64 @@
-import {isAdmin} from "@/app/api/auth/[...nextauth]/route";
+import {isAdmin} from "@/libs/adminCheck";
 import {MenuItem} from "@/models/MenuItem";
-import mongoose from "mongoose";
+import { dbConnect } from "@/libs/mongoose";
 
 export async function POST(req) {
-  mongoose.connect(process.env.MONGO_URL);
-  const data = await req.json();
-  if (await isAdmin()) {
-    const menuItemDoc = await MenuItem.create(data);
-    return Response.json(menuItemDoc);
-  } else {
-    return Response.json({});
+  try {
+    await dbConnect();
+    const data = await req.json();
+    if (await isAdmin()) {
+      const menuItemDoc = await MenuItem.create(data);
+      return Response.json(menuItemDoc);
+    } else {
+      return Response.json({error: 'Unauthorized'}, {status: 401});
+    }
+  } catch (error) {
+    console.error('MenuItem POST error:', error);
+    return Response.json({error: error.message}, {status: 500});
   }
 }
 
 export async function PUT(req) {
-  mongoose.connect(process.env.MONGO_URL);
-  if (await isAdmin()) {
-    const {_id, ...data} = await req.json();
-    await MenuItem.findByIdAndUpdate(_id, data);
+  try {
+    await dbConnect();
+    if (await isAdmin()) {
+      const {_id, ...data} = await req.json();
+      await MenuItem.findByIdAndUpdate(_id, data);
+      return Response.json(true);
+    } else {
+      return Response.json({error: 'Unauthorized'}, {status: 401});
+    }
+  } catch (error) {
+    console.error('MenuItem PUT error:', error);
+    return Response.json({error: error.message}, {status: 500});
   }
-  return Response.json(true);
 }
 
 export async function GET() {
-  mongoose.connect(process.env.MONGO_URL);
-  return Response.json(
-    await MenuItem.find()
-  );
+  try {
+    await dbConnect();
+    return Response.json(
+      await MenuItem.find()
+    );
+  } catch (error) {
+    console.error('MenuItem GET error:', error);
+    return Response.json({error: error.message}, {status: 500});
+  }
 }
 
 export async function DELETE(req) {
-  mongoose.connect(process.env.MONGO_URL);
-  const url = new URL(req.url);
-  const _id = url.searchParams.get('_id');
-  if (await isAdmin()) {
-    await MenuItem.deleteOne({_id});
+  try {
+    await dbConnect();
+    const url = new URL(req.url);
+    const _id = url.searchParams.get('_id');
+    if (await isAdmin()) {
+      await MenuItem.deleteOne({_id});
+      return Response.json(true);
+    } else {
+      return Response.json({error: 'Unauthorized'}, {status: 401});
+    }
+  } catch (error) {
+    console.error('MenuItem DELETE error:', error);
+    return Response.json({error: error.message}, {status: 500});
   }
-  return Response.json(true);
 }

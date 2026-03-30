@@ -1,41 +1,30 @@
-import {PutObjectCommand, S3Client} from "@aws-sdk/client-s3";
-import uniqid from 'uniqid';
+import { v2 as cloudinary } from 'cloudinary';
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
 
 export async function POST(req) {
-  const data =  await req.formData();
-  if (data.get('file')) {
-    // upload the file
-    const file = data.get('file');
+  const data = await req.formData();
+  const file = data.get('file');
 
-    const s3Client = new S3Client({
-      region: 'us-east-1',
-      credentials: {
-        accessKeyId: process.env.MY_AWS_ACCESS_KEY,
-        secretAccessKey: process.env.MY_AWS_SECRET_KEY,
-      },
-    });
-
-    const ext = file.name.split('.').slice(-1)[0];
-    const newFileName = uniqid() + '.' + ext;
-
-    const chunks = [];
-    for await (const chunk of file.stream()) {
-      chunks.push(chunk);
-    }
-    const buffer = Buffer.concat(chunks);
-
-    const bucket = 'dawid-food-ordering';
-    await s3Client.send(new PutObjectCommand({
-      Bucket: bucket,
-      Key: newFileName,
-      ACL: 'public-read',
-      ContentType: file.type,
-      Body: buffer,
-    }));
-
-
-    const link = 'https://'+bucket+'.s3.amazonaws.com/'+newFileName;
-    return Response.json(link);
+  if (!file) {
+    return Response.json({ error: 'No file provided' }, { status: 400 });
   }
-  return Response.json(true);
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const base64 = buffer.toString('base64');
+  const dataUri = `data:${file.type};base64,${base64}`;
+
+  try {
+    const result = await cloudinary.uploader.upload(dataUri, {
+      folder: 'bella-crosta',
+    });
+    return Response.json(result.secure_url);
+  } catch (error) {
+    console.error('Cloudinary upload error:', error);
+    return Response.json({ error: 'Upload failed' }, { status: 500 });
+  }
 }

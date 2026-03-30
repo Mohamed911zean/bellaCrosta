@@ -1,8 +1,7 @@
 "use client";
 import {signIn} from "next-auth/react";
-import Image from "next/image";
-import Link from "next/link";
 import {useState} from "react";
+import Link from "next/link";
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
@@ -10,6 +9,7 @@ export default function RegisterPage() {
   const [creatingUser, setCreatingUser] = useState(false);
   const [userCreated, setUserCreated] = useState(false);
   const [error, setError] = useState(false);
+
   async function handleFormSubmit(ev) {
     ev.preventDefault();
     setCreatingUser(true);
@@ -22,52 +22,48 @@ export default function RegisterPage() {
     });
     if (response.ok) {
       setUserCreated(true);
-    }
-    else {
+      // Auto-login after registration and redirect to profile
+      await signIn('credentials', {email, password, callbackUrl: '/profile'});
+    } else {
       setError(true);
     }
     setCreatingUser(false);
   }
+
   return (
     <section className="mt-8">
-      <h1 className="text-center text-primary text-4xl mb-4">
+      <h1 className="text-center text-primary text-4xl mb-4 font-bold">
         Register
       </h1>
+      <p className="text-center text-gray-500 mb-6 text-sm">
+        Create your account to start ordering
+      </p>
       {userCreated && (
-        <div className="my-4 text-center">
-          User created.<br />
-          Now you can{' '}
-          <Link className="underline" href={'/login'}>Login &raquo;</Link>
+        <div className="my-4 text-center bg-green-50 border border-green-200 rounded-xl p-4 max-w-xs mx-auto">
+          <p className="text-green-700">Account created successfully! 🎉</p>
+          <Link className="underline text-primary font-semibold" href={'/login'}>
+            Login now &raquo;
+          </Link>
         </div>
       )}
       {error && (
-        <div className="my-4 text-center">
-          An error has occurred.<br />
-          Please try again later
+        <div className="my-4 text-center bg-red-50 border border-red-200 rounded-xl p-4 max-w-xs mx-auto">
+          <p className="text-red-700">An error occurred. Please try again.</p>
         </div>
       )}
       <form className="block max-w-xs mx-auto" onSubmit={handleFormSubmit}>
-        <input type="email" placeholder="email" value={email}
+        <input type="email" placeholder="Email address" value={email}
                disabled={creatingUser}
                onChange={ev => setEmail(ev.target.value)} />
-        <input type="password" placeholder="password" value={password}
+        <input type="password" placeholder="Password (min 5 characters)" value={password}
                disabled={creatingUser}
-                onChange={ev => setPassword(ev.target.value)}/>
+               onChange={ev => setPassword(ev.target.value)}/>
         <button type="submit" disabled={creatingUser}>
-          Register
-        </button>
-        <div className="my-4 text-center text-gray-500">
-          or login with provider
-        </div>
-        <button
-          onClick={() => signIn('google', {callbackUrl:'/'})}
-          className="flex gap-4 justify-center">
-          <Image src={'/google.png'} alt={''} width={24} height={24} />
-          Login with google
+          {creatingUser ? 'Creating account...' : 'Register'}
         </button>
         <div className="text-center my-4 text-gray-500 border-t pt-4">
-          Existing account?{' '}
-          <Link className="underline" href={'/login'}>Login here &raquo;</Link>
+          Already have an account?{' '}
+          <Link className="underline text-primary font-semibold" href={'/login'}>Login here &raquo;</Link>
         </div>
       </form>
     </section>

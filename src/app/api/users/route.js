@@ -1,13 +1,18 @@
-import {isAdmin} from "@/app/api/auth/[...nextauth]/route";
+import {isAdmin} from "@/libs/adminCheck";
 import {User} from "@/models/User";
-import mongoose from "mongoose";
+import { dbConnect } from "@/libs/mongoose";
 
 export async function GET() {
-  mongoose.connect(process.env.MONGO_URL);
-  if (await isAdmin()) {
-    const users = await User.find();
-    return Response.json(users);
-  } else {
-    return Response.json([]);
+  try {
+    await dbConnect();
+    if (await isAdmin()) {
+      const users = await User.find();
+      return Response.json(users);
+    } else {
+      return Response.json([], {status: 401});
+    }
+  } catch (error) {
+    console.error('Users GET error:', error);
+    return Response.json({error: error.message}, {status: 500});
   }
 }
